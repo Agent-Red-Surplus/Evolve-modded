@@ -12995,30 +12995,30 @@ if (global.race['start_cataclysm']){
 }
 
 
-// Live analytics bridge: sends the current in-memory game state only to the
-// user's separately opened Evolve Console window. No save is uploaded.
+// Evolve Console bridge and account cloud snapshots.
 (() => {
     const consoleOrigin = "https://evolve-console-d6d9e.web.app";
-    const gameIdStorageKey = "evolve_console_game_installation_id";
-    const getGameInstallationId = () => {
-        const valid = value => /^EV-[A-F0-9]{32}$/.test(value || "");
-        try {
-            let id = localStorage.getItem(gameIdStorageKey);
-            if (valid(id)) return id;
-            const bytes = new Uint8Array(16);
-            crypto.getRandomValues(bytes);
-            id = "EV-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-            localStorage.setItem(gameIdStorageKey, id);
-            return id;
-        } catch (err) {
-            // If storage is unavailable, use a per-page fallback ID. It won't persist between sessions.
-            const bytes = new Uint8Array(16);
-            crypto.getRandomValues(bytes);
-            return "EV-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const cloudKeyStorageKey = "evolve_console_cloud_key";
+    const validKey = value => /^EVK-[A-F0-9]{64}$/.test(value || "");
+    let gameCloudDb = null;
+    try {
+        const config = window.EVOLVE_FIREBASE_CONFIG;
+        if (window.firebase && config && config.apiKey && config.appId) {
+            let app = firebase.apps.find(item => item.name === "EvolveGameCloud");
+            if (!app) app = firebase.initializeApp(config, "EvolveGameCloud");
+            gameCloudDb = app.firestore();
         }
+    } catch (err) {
+        console.warn("Evolve Console cloud setup failed.", err);
+    }
+    const getCloudKey = () => {
+        try {
+            const key = localStorage.getItem(cloudKeyStorageKey) || "";
+            return validKey(key) ? key : "";
+        } catch (err) { return ""; }
     };
-    const gameInstallationId = getGameInstallationId();
     let connected = false;
+    let cloudSyncBusy = false;
     const sendLiveState = () => {
         const target = window.__evolveConsoleWindow;
         if (!connected || !target || target.closed) return;
@@ -13026,11 +13026,33 @@ if (global.race['start_cataclysm']){
             target.postMessage({
                 type: "EVOLVE_LIVE_STATE",
                 state: JSON.parse(JSON.stringify(global)),
-                gameId: gameInstallationId,
                 sentAt: Date.now()
             }, consoleOrigin);
         } catch (err) {
             console.warn("Evolve Console: unable to serialize live game state.", err);
+        }
+    };
+    const sendCloudSnapshot = async () => {
+        if (!gameCloudDb || cloudSyncBusy) return;
+        const key = getCloudKey();
+        if (!key || !window.LZString) return;
+        cloudSyncBusy = true;
+        try {
+            const serialized = JSON.stringify(global);
+            const compressed = window.LZString.compressToBase64(serialized);
+            if (!compressed || compressed.length > 900000) {
+                console.warn("Evolve Console cloud save skipped: compressed state is too large.");
+                return;
+            }
+            await gameCloudDb.collection("gameLinks").doc(key).set({
+                state: compressed,
+                sentAt: Date.now(),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+        } catch (err) {
+            console.warn("Evolve Console cloud snapshot upload failed.", err);
+        } finally {
+            cloudSyncBusy = false;
         }
     };
     window.addEventListener("message", (event) => {
@@ -13039,4 +13061,6 @@ if (global.race['start_cataclysm']){
         sendLiveState();
     });
     window.setInterval(sendLiveState, 2000);
+    window.setInterval(sendCloudSnapshot, 15000);
+    window.setTimeout(sendCloudSnapshot, 5000);
 })();
