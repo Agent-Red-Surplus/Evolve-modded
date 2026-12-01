@@ -43,7 +43,15 @@ jobs:
         run: npm ci
 
       - name: Build game and wiki
-        run: npm run build
+        run: |
+          node buildEvolve.js
+          ./node_modules/.bin/lessc src/evolve.less evolve/evolve-unminified.css
+          ./node_modules/.bin/csso -i evolve/evolve-unminified.css -o evolve/evolve.css
+          rm evolve/evolve-unminified.css
+          node buildWiki.js
+          ./node_modules/.bin/lessc src/wiki/wiki.less wiki/wiki-unminified.css
+          ./node_modules/.bin/csso -i wiki/wiki-unminified.css -o wiki/wiki.css
+          rm wiki/wiki-unminified.css
 
       - name: Assemble Firebase site
         run: |
