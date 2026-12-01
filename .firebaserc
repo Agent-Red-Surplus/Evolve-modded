@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "evolve-console-d6d9e"
+  },
+  "targets": {
+    "evolve-console-d6d9e": {
+      "hosting": {
+        "evolve-game": [
+          "evolve-modded-d6d9e"
+        ]
+      }
+    }
+  }
+}
