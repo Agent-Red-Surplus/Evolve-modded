@@ -12999,6 +12999,25 @@ if (global.race['start_cataclysm']){
 // user's separately opened Evolve Console window. No save is uploaded.
 (() => {
     const consoleOrigin = "https://evolve-console-d6d9e.web.app";
+    const gameIdStorageKey = "evolve_console_game_installation_id";
+    const getGameInstallationId = () => {
+        const valid = value => /^EV-[A-F0-9]{32}$/.test(value || "");
+        try {
+            let id = localStorage.getItem(gameIdStorageKey);
+            if (valid(id)) return id;
+            const bytes = new Uint8Array(16);
+            crypto.getRandomValues(bytes);
+            id = "EV-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+            localStorage.setItem(gameIdStorageKey, id);
+            return id;
+        } catch (err) {
+            // If storage is unavailable, use a per-page fallback ID. It won't persist between sessions.
+            const bytes = new Uint8Array(16);
+            crypto.getRandomValues(bytes);
+            return "EV-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+        }
+    };
+    const gameInstallationId = getGameInstallationId();
     let connected = false;
     const sendLiveState = () => {
         const target = window.__evolveConsoleWindow;
@@ -13007,6 +13026,7 @@ if (global.race['start_cataclysm']){
             target.postMessage({
                 type: "EVOLVE_LIVE_STATE",
                 state: JSON.parse(JSON.stringify(global)),
+                gameId: gameInstallationId,
                 sentAt: Date.now()
             }, consoleOrigin);
         } catch (err) {
