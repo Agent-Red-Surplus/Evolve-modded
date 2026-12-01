@@ -382,7 +382,39 @@
                     }
                 });
 
+                const cloudKeyBtn = document.createElement("span");
+                cloudKeyBtn.textContent = "[Attach Cloud Key]";
+                cloudKeyBtn.style.cursor = "pointer";
+                cloudKeyBtn.style.textDecoration = "underline";
+                cloudKeyBtn.title = "Attach your Evolve Console account cloud key to this game";
+                const cloudKeyStorageKey = "evolve_console_cloud_key";
+                const cloudKeyPattern = /^EVK-[A-F0-9]{64}$/;
+                try {
+                    if (cloudKeyPattern.test(localStorage.getItem(cloudKeyStorageKey) || "")) {
+                        cloudKeyBtn.textContent = "[Cloud: linked]";
+                        cloudKeyBtn.title = "This game browser has an account cloud key attached";
+                    }
+                } catch (err) {}
+                cloudKeyBtn.addEventListener("click", () => {
+                    const entered = window.prompt("Paste the one cloud key shown in your Evolve Console account:");
+                    if (entered === null) return;
+                    const key = entered.trim().toUpperCase();
+                    if (!cloudKeyPattern.test(key)) {
+                        window.alert("That key is not valid. It should start with EVK- and contain 64 hexadecimal characters.");
+                        return;
+                    }
+                    try {
+                        localStorage.setItem(cloudKeyStorageKey, key);
+                        cloudKeyBtn.textContent = "[Cloud: linked]";
+                        cloudKeyBtn.title = "Account cloud key attached. This game will upload snapshots while running.";
+                        window.alert("Cloud key attached to this game browser. It will send a snapshot to your account while the game runs.");
+                    } catch (err) {
+                        window.alert("Could not save the cloud key in this browser.");
+                    }
+                });
+
                 menuItems.appendChild(analyticsBtn);
+                menuItems.appendChild(cloudKeyBtn);
                 menuItems.appendChild(autoBtn);
                 menuItems.appendChild(speedBtn);
                 wrapper.appendChild(menuItems);
@@ -392,6 +424,9 @@
         })();
     </script>
 
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="https://evolve-console-d6d9e.web.app/js/firebase-config.js"></script>
     <script src="evolve/main.js" type="module"></script>
 </head>
 <body>
