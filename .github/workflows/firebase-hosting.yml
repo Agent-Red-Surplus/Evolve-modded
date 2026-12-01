@@ -58,10 +58,13 @@ jobs:
           mkdir -p dist
           cp -r *.html *.ico LICENSE evolve lib font strings wiki dist/
 
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.37.0
+
       - name: Deploy Evolve site
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: evolve-console-d6d9e
-          target: evolve-game
-          channelId: live
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          firebase deploy --only hosting:evolve-game --project evolve-console-d6d9e --non-interactive
