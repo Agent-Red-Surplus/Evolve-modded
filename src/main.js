@@ -12993,3 +12993,30 @@ popover('versionLog',getTopChange(changeLog),{ wide: true });
 if (global.race['start_cataclysm']){
     start_cataclysm();
 }
+
+
+// Live analytics bridge: sends the current in-memory game state only to the
+// user's separately opened Evolve Console window. No save is uploaded.
+(() => {
+    const consoleOrigin = "https://evolve-console-d6d9e.web.app";
+    let connected = false;
+    const sendLiveState = () => {
+        const target = window.__evolveConsoleWindow;
+        if (!connected || !target || target.closed) return;
+        try {
+            target.postMessage({
+                type: "EVOLVE_LIVE_STATE",
+                state: JSON.parse(JSON.stringify(global)),
+                sentAt: Date.now()
+            }, consoleOrigin);
+        } catch (err) {
+            console.warn("Evolve Console: unable to serialize live game state.", err);
+        }
+    };
+    window.addEventListener("message", (event) => {
+        if (event.origin !== consoleOrigin || !event.data || event.data.type !== "EVOLVE_CONSOLE_READY") return;
+        connected = true;
+        sendLiveState();
+    });
+    window.setInterval(sendLiveState, 2000);
+})();
