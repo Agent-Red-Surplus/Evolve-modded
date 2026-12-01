@@ -367,6 +367,22 @@
                     }
                 });
 
+                const analyticsBtn = document.createElement("span");
+                analyticsBtn.textContent = "[Analytics]";
+                analyticsBtn.style.cursor = "pointer";
+                analyticsBtn.style.textDecoration = "underline";
+                analyticsBtn.title = "Open the live Evolve analytics console";
+                analyticsBtn.addEventListener("click", () => {
+                    const consoleUrl = "https://evolve-console-d6d9e.web.app/?live=1";
+                    if (!window.__evolveConsoleWindow || window.__evolveConsoleWindow.closed) {
+                        window.__evolveConsoleWindow = window.open(consoleUrl, "evolveLiveAnalytics");
+                    } else {
+                        window.__evolveConsoleWindow.focus();
+                        window.__evolveConsoleWindow.postMessage({ type: "EVOLVE_CONSOLE_READY" }, "https://evolve-console-d6d9e.web.app");
+                    }
+                });
+
+                menuItems.appendChild(analyticsBtn);
                 menuItems.appendChild(autoBtn);
                 menuItems.appendChild(speedBtn);
                 wrapper.appendChild(menuItems);
