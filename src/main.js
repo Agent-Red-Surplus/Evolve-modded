@@ -45,9 +45,10 @@ import { enableDebug, updateDebugData } from './debug.js';
 
 var multitab = false;
 window.addEventListener('storage', (e) => {
-    // Firebase auth/session updates from the separate console page share
-    // GitHub Pages' origin, but are not another running Evolve game tab.
-    if (e.key && (e.key.startsWith('firebase:') || e.key === 'evolve_console_cloud_key')) {
+    // Only the game's own save key indicates another Evolve game tab.
+    // The console shares the GitHub Pages origin and may update Firebase
+    // auth or its cloud-link key, which must not trigger this warning.
+    if (e.key !== 'evolved') {
         return;
     }
     if (multitab === false){
