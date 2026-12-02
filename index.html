@@ -415,31 +415,17 @@
                     }
                 });
 
-                const analyticsBtn = document.createElement("span");
+                const analyticsBtn = document.createElement("a");
                 analyticsBtn.textContent = "[Analytics]";
                 analyticsBtn.style.cursor = "pointer";
                 analyticsBtn.style.textDecoration = "underline";
                 analyticsBtn.title = "Open the live Evolve analytics console";
-                analyticsBtn.addEventListener("click", () => {
-                    const endpoint = window.__EVOLVE_CONSOLE_ENDPOINT || {};
-                    const consoleUrl = endpoint.url || "https://agent-red-surplus.github.io/Evolve-Console/?live=1";
-                    const consoleOrigin = endpoint.origin || "https://agent-red-surplus.github.io";
-                    if (!window.__evolveConsoleWindow || window.__evolveConsoleWindow.closed) {
-                        // Open directly from the click. If the browser blocks the popup,
-                        // navigate this tab rather than making Analytics appear unresponsive.
-                        window.__evolveConsoleWindow = window.open(consoleUrl, "evolveLiveAnalytics");
-                        if (!window.__evolveConsoleWindow) {
-                            window.location.assign(consoleUrl);
-                        }
-                    } else {
-                        try {
-                            window.__evolveConsoleWindow.focus();
-                            window.__evolveConsoleWindow.postMessage({ type: "EVOLVE_CONSOLE_READY" }, consoleOrigin);
-                        } catch (err) {
-                            window.location.assign(consoleUrl);
-                        }
-                    }
-                });
+                const analyticsEndpoint = window.__EVOLVE_CONSOLE_ENDPOINT || {};
+                analyticsBtn.href = analyticsEndpoint.url || "https://agent-red-surplus.github.io/Evolve-Console/?live=1";
+                analyticsBtn.target = "evolveLiveAnalytics";
+                // Native anchor activation is more reliable than window.open on
+                // GitHub Pages/Safari and preserves the opener for live telemetry.
+                analyticsBtn.style.color = "inherit";
 
                 const cloudKeyBtn = document.createElement("span");
                 cloudKeyBtn.textContent = "[Attach Cloud Key]";
