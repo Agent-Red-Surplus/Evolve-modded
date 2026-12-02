@@ -422,7 +422,7 @@
                 analyticsBtn.title = "Open the live Evolve analytics console";
                 // Pair the Console with the same hosting family as the game.
                 // GitHub Pages game -> GitHub Pages Console; Firebase game -> Firebase Console.
-                const isGitHubPagesGame = location.hostname === "agent-red-surplus.github.io";
+                const isGitHubPagesGame = location.hostname === "github.io" || location.hostname.endsWith(".github.io");
                 const analyticsBase = isGitHubPagesGame
                     ? "https://agent-red-surplus.github.io/Evolve-Console/"
                     : "https://evolve-console-d6d9e.web.app/";
@@ -481,7 +481,7 @@
             // Choose the matching Console/game deployment from the actual hosting origin,
             // not from the device type. This keeps GitHub Pages paired with GitHub Pages
             // and Firebase web.app paired with Firebase web.app on every device.
-            const isGitHubPages = location.hostname === "agent-red-surplus.github.io";
+            const isGitHubPages = location.hostname === "github.io" || location.hostname.endsWith(".github.io");
             const githubConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-hostmatch1";
             const firebaseConfig = "https://evolve-console-d6d9e.web.app/js/firebase-config.js?v=20261202-hostmatch1";
             const githubConsoleBase = "https://agent-red-surplus.github.io/Evolve-Console/";
