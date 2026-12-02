@@ -13002,8 +13002,8 @@ if (global.race['start_cataclysm']){
 
 // Evolve Console bridge and account cloud snapshots.
 (() => {
-    const isIPad = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const consoleOrigin = isIPad ? "https://evolve-console-d6d9e.web.app" : "https://agent-red-surplus.github.io";
+    const consoleEndpoint = window.__EVOLVE_CONSOLE_ENDPOINT || {};
+    const consoleOrigin = consoleEndpoint.origin || "https://agent-red-surplus.github.io";
     const cloudKeyStorageKey = "evolve_console_cloud_key";
     const validKey = value => /^EVK-[A-F0-9]{64}$/.test(value || "");
     let gameCloudDb = null;
