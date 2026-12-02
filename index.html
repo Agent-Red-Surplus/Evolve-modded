@@ -358,6 +358,8 @@
                     speedReady = true;
                     updateSpeedUI();
                     if (speedEnabled) applySpeedWorker();
+                    // The mod menu is created earlier; attach the indicator only after it exists.
+                    if (menuItems && !speedSpan.parentNode) menuItems.appendChild(speedSpan);
                 }, 500);
 
                 const wrapper = document.createElement("span");
@@ -470,7 +472,6 @@
                 menuItems.appendChild(cloudKeyBtn);
                 menuItems.appendChild(autoBtn);
                 menuItems.appendChild(speedBtn);
-                menuItems.appendChild(speedSpan);
                 wrapper.appendChild(menuItems);
                 wrapper.appendChild(toggleMenuBtn);
                 versionLog.parentNode.insertBefore(wrapper, versionLog);
