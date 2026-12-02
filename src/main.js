@@ -13001,14 +13001,28 @@ if (global.race['start_cataclysm']){
     const cloudKeyStorageKey = "evolve_console_cloud_key";
     const validKey = value => /^EVK-[A-F0-9]{64}$/.test(value || "");
     let gameCloudDb = null;
+    const reportCloudStatus = (message, ok = false) => {
+        window.__evolveCloudStatus = { message, ok, at: Date.now() };
+        window.dispatchEvent(new CustomEvent("evolve-cloud-status", { detail: window.__evolveCloudStatus }));
+        const target = window.__evolveConsoleWindow;
+        if (target && !target.closed) {
+            try { target.postMessage({ type: "EVOLVE_CLOUD_STATUS", message, ok, sentAt: Date.now() }, consoleOrigin); } catch (err) {}
+        }
+    };
     try {
         const config = window.EVOLVE_FIREBASE_CONFIG;
-        if (window.firebase && config && config.apiKey && config.appId) {
+        if (!window.firebase) {
+            reportCloudStatus("Firebase SDK did not load in the game.");
+        } else if (!config || !config.apiKey || !config.appId || String(config.apiKey).includes("PASTE_") || String(config.appId).includes("PASTE_")) {
+            reportCloudStatus("Firebase Web app config is missing in the game.");
+        } else {
             let app = firebase.apps.find(item => item.name === "EvolveGameCloud");
             if (!app) app = firebase.initializeApp(config, "EvolveGameCloud");
             gameCloudDb = app.firestore();
+            reportCloudStatus("Firebase initialized; waiting for a linked cloud key.", true);
         }
     } catch (err) {
+        reportCloudStatus("Firebase cloud setup failed: " + (err.message || err));
         console.warn("Evolve Console cloud setup failed.", err);
     }
     const getCloudKey = () => {
@@ -13035,12 +13049,20 @@ if (global.race['start_cataclysm']){
     const sendCloudSnapshot = async () => {
         if (!gameCloudDb || cloudSyncBusy) return;
         const key = getCloudKey();
-        if (!key || !window.LZString) return;
+        if (!key) {
+            reportCloudStatus("No cloud key attached in this game browser.");
+            return;
+        }
+        if (!window.LZString) {
+            reportCloudStatus("Game compression library did not load.");
+            return;
+        }
         cloudSyncBusy = true;
         try {
             const serialized = JSON.stringify(global);
             const compressed = window.LZString.compressToBase64(serialized);
             if (!compressed || compressed.length > 900000) {
+                reportCloudStatus("Snapshot is too large for the cloud document.");
                 console.warn("Evolve Console cloud save skipped: compressed state is too large.");
                 return;
             }
@@ -13049,7 +13071,9 @@ if (global.race['start_cataclysm']){
                 sentAt: Date.now(),
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             }, { merge: true });
+            reportCloudStatus("Snapshot uploaded to account cloud.", true);
         } catch (err) {
+            reportCloudStatus("Cloud upload failed: " + (err.code || err.message || err));
             console.warn("Evolve Console cloud snapshot upload failed.", err);
         } finally {
             cloudSyncBusy = false;
@@ -13059,6 +13083,7 @@ if (global.race['start_cataclysm']){
         if (event.origin !== consoleOrigin || !event.data || event.data.type !== "EVOLVE_CONSOLE_READY") return;
         connected = true;
         sendLiveState();
+        reportCloudStatus("Analytics console connected; cloud snapshots are separate.", true);
     });
     window.setInterval(sendLiveState, 2000);
     window.setInterval(sendCloudSnapshot, 15000);
