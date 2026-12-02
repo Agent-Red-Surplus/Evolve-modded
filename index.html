@@ -425,10 +425,19 @@
                     const consoleUrl = endpoint.url || "https://agent-red-surplus.github.io/Evolve-Console/?live=1";
                     const consoleOrigin = endpoint.origin || "https://agent-red-surplus.github.io";
                     if (!window.__evolveConsoleWindow || window.__evolveConsoleWindow.closed) {
+                        // Open directly from the click. If the browser blocks the popup,
+                        // navigate this tab rather than making Analytics appear unresponsive.
                         window.__evolveConsoleWindow = window.open(consoleUrl, "evolveLiveAnalytics");
+                        if (!window.__evolveConsoleWindow) {
+                            window.location.assign(consoleUrl);
+                        }
                     } else {
-                        window.__evolveConsoleWindow.focus();
-                        window.__evolveConsoleWindow.postMessage({ type: "EVOLVE_CONSOLE_READY" }, consoleOrigin);
+                        try {
+                            window.__evolveConsoleWindow.focus();
+                            window.__evolveConsoleWindow.postMessage({ type: "EVOLVE_CONSOLE_READY" }, consoleOrigin);
+                        } catch (err) {
+                            window.location.assign(consoleUrl);
+                        }
                     }
                 });
 
