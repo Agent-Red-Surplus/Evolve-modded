@@ -13096,7 +13096,7 @@ if (global.race['start_cataclysm']){
         reportCloudStatus("Analytics console connected; live stats are streaming.", true);
     });
     // Sub-second live updates use postMessage and do not write to Firestore.
-    window.setInterval(sendLiveState, 750);
+    window.setInterval(sendLiveState, 1500);
     // Keep one current cloud snapshot document; replace its state every 30s.
     window.setInterval(sendCloudSnapshot, 30000);
     window.setTimeout(sendCloudSnapshot, 3000);
