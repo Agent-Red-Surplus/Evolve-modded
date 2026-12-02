@@ -13016,6 +13016,8 @@ if (global.race['start_cataclysm']){
     const cloudKeyStorageKey = "evolve_console_cloud_key";
     const validKey = value => /^EVK-[A-F0-9]{64}$/.test(value || "");
     let gameCloudDb = null;
+    let gameCloudRtdb = null;
+    let realtimeSyncBusy = false;
     const reportCloudStatus = (message, ok = false) => {
         window.__evolveCloudStatus = { message, ok, at: Date.now() };
         window.dispatchEvent(new CustomEvent("evolve-cloud-status", { detail: window.__evolveCloudStatus }));
@@ -13034,6 +13036,7 @@ if (global.race['start_cataclysm']){
             let app = firebase.apps.find(item => item.name === "EvolveGameCloud");
             if (!app) app = firebase.initializeApp(config, "EvolveGameCloud");
             gameCloudDb = app.firestore();
+            if (typeof firebase.database === "function") gameCloudRtdb = app.database();
             reportCloudStatus("Firebase initialized; waiting for a linked cloud key.", true);
         }
     } catch (err) {
@@ -13063,6 +13066,29 @@ if (global.race['start_cataclysm']){
             }, consoleOrigin);
         } catch (err) {
             console.warn("Evolve Console: unable to serialize live game state.", err);
+        }
+    };
+    const sendRealtimeSnapshot = async () => {
+        if (!gameCloudRtdb || realtimeSyncBusy) return;
+        const key = getCloudKey();
+        if (!key || !window.LZString) return;
+        realtimeSyncBusy = true;
+        try {
+            const compressed = window.LZString.compressToBase64(JSON.stringify(global));
+            if (!compressed || compressed.length > 900000) {
+                reportCloudStatus("Snapshot is too large for Realtime Database.");
+                return;
+            }
+            await gameCloudRtdb.ref("gameLinks/" + key).update({
+                state: compressed,
+                sentAt: Date.now()
+            });
+            reportCloudStatus("Realtime cloud snapshot updated.", true);
+        } catch (err) {
+            reportCloudStatus("Realtime snapshot upload failed: " + (err.code || err.message || err));
+            console.warn("Evolve Realtime Database snapshot upload failed.", err);
+        } finally {
+            realtimeSyncBusy = false;
         }
     };
     const sendCloudSnapshot = async () => {
@@ -13114,12 +13140,16 @@ if (global.race['start_cataclysm']){
     // Keep cloud snapshots on a fixed 1.5-second cadence. If a previous
     // Firestore write is still in flight, skip this tick and retry next time.
     // This avoids adding the full network latency to every subsequent interval.
+    // Realtime Database is the fast cross-device snapshot channel.
+    // Firestore remains a slower compatibility fallback during the preview.
+    window.setInterval(sendRealtimeSnapshot, 1500);
+    window.setTimeout(sendRealtimeSnapshot, 500);
     window.setInterval(() => {
         if (!cloudSyncBusy) sendCloudSnapshot();
-    }, 1500);
+    }, 15000);
     window.setTimeout(() => {
         if (!cloudSyncBusy) sendCloudSnapshot();
-    }, 500);
+    }, 3000);
 
 
 })();
