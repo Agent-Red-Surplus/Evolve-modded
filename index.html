@@ -355,7 +355,6 @@
                         applySpeedWorker();
                     });
 
-                    versionLog.parentNode.insertBefore(speedSpan, versionLog);
                     speedReady = true;
                     updateSpeedUI();
                     if (speedEnabled) applySpeedWorker();
@@ -388,6 +387,10 @@
                     speedBtn.textContent = `Speed:${speedEnabled ? "ON" : "OFF"}`;
                     speedBtn.style.opacity = speedEnabled ? "1" : "0.55";
                 };
+                speedSpan.style.fontSize = "0.72rem";
+                speedSpan.style.margin = "0";
+                speedSpan.style.padding = "0";
+                speedSpan.style.opacity = "0.8";
                 refreshSpeedLabel();
                 speedBtn.addEventListener("click", () => {
                     setSpeedLive(!speedEnabled);
@@ -467,6 +470,7 @@
                 menuItems.appendChild(cloudKeyBtn);
                 menuItems.appendChild(autoBtn);
                 menuItems.appendChild(speedBtn);
+                menuItems.appendChild(speedSpan);
                 wrapper.appendChild(menuItems);
                 wrapper.appendChild(toggleMenuBtn);
                 versionLog.parentNode.insertBefore(wrapper, versionLog);
