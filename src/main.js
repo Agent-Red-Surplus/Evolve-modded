@@ -13044,6 +13044,10 @@ if (global.race['start_cataclysm']){
     let realtimeLiveSyncPending = false;
     let supabaseLiveSendBusy = false;
     let supabaseLiveSendPending = null;
+    let supabaseLiveSequence = 0;
+    const supabaseLiveSenderId = (window.crypto && typeof window.crypto.randomUUID === "function")
+        ? window.crypto.randomUUID()
+        : ("sender-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
     let realtimeSnapshotWorker = null;
     const reportCloudStatus = (message, ok = false) => {
         window.__evolveCloudStatus = { message, ok, at: Date.now() };
@@ -13155,11 +13159,12 @@ if (global.race['start_cataclysm']){
         try {
             while (current) {
                 supabaseLiveSendPending = null;
+                const sequence = ++supabaseLiveSequence;
                 try {
                     const result = await supabaseLiveChannel.send({
                         type: "broadcast",
                         event: "snapshot",
-                        payload: { gameKey: current.key, sentAt: current.sentAt, payload: current.payload }
+                        payload: { gameKey: current.key, senderId: supabaseLiveSenderId, sequence, sentAt: current.sentAt, payload: current.payload }
                     });
                     if (result !== "ok") console.warn("Evolve Supabase live broadcast returned:", result);
                 } catch (supabaseError) {
