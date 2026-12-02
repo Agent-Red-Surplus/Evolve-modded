@@ -13087,12 +13087,17 @@ if (global.race['start_cataclysm']){
         }
     };
     window.addEventListener("message", (event) => {
-        if (event.origin !== consoleOrigin || !event.data || event.data.type !== "EVOLVE_CONSOLE_READY") return;
+        if (event.origin !== consoleOrigin || !event.source || !event.data || event.data.type !== "EVOLVE_CONSOLE_READY") return;
+        // Capture the analytics tab that sent the handshake. This is required
+        // for the live bridge; the console opener alone is not a reliable target.
+        window.__evolveConsoleWindow = event.source;
         connected = true;
         sendLiveState();
-        reportCloudStatus("Analytics console connected; cloud snapshots are separate.", true);
+        reportCloudStatus("Analytics console connected; live stats are streaming.", true);
     });
-    window.setInterval(sendLiveState, 2000);
-    window.setInterval(sendCloudSnapshot, 15000);
-    window.setTimeout(sendCloudSnapshot, 5000);
+    // Sub-second live updates use postMessage and do not write to Firestore.
+    window.setInterval(sendLiveState, 750);
+    // Keep one current cloud snapshot document; replace its state every 30s.
+    window.setInterval(sendCloudSnapshot, 30000);
+    window.setTimeout(sendCloudSnapshot, 3000);
 })();
