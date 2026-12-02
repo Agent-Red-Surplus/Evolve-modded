@@ -373,12 +373,14 @@
                 analyticsBtn.style.textDecoration = "underline";
                 analyticsBtn.title = "Open the live Evolve analytics console";
                 analyticsBtn.addEventListener("click", () => {
-                    const consoleUrl = "https://evolve-console-d6d9e.web.app/?live=1";
+                    const consoleBase = window.location.hostname === "agent-red-surplus.github.io" ? "https://agent-red-surplus.github.io/Evolve-Console/" : "https://evolve-console-d6d9e.web.app/";
+                    const consoleUrl = new URL("?live=1", consoleBase).href;
+                    const consoleOrigin = new URL(consoleBase).origin;
                     if (!window.__evolveConsoleWindow || window.__evolveConsoleWindow.closed) {
                         window.__evolveConsoleWindow = window.open(consoleUrl, "evolveLiveAnalytics");
                     } else {
                         window.__evolveConsoleWindow.focus();
-                        window.__evolveConsoleWindow.postMessage({ type: "EVOLVE_CONSOLE_READY" }, "https://evolve-console-d6d9e.web.app");
+                        window.__evolveConsoleWindow.postMessage({ type: "EVOLVE_CONSOLE_READY" }, consoleOrigin);
                     }
                 });
 
@@ -426,7 +428,7 @@
 
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="https://evolve-console-d6d9e.web.app/js/firebase-config.js"></script>
+    <script src="https://evolve-console-d6d9e.web.app/js/firebase-config.js" onerror="this.onerror=null;this.src='https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js'"></script>
     <script src="evolve/main.js" type="module"></script>
 </head>
 <body>
