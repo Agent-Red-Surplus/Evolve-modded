@@ -485,8 +485,8 @@
             // not from the device type. This keeps GitHub Pages paired with GitHub Pages
             // and Firebase web.app paired with Firebase web.app on every device.
             const isGitHubPages = location.hostname === "github.io" || location.hostname.endsWith(".github.io");
-            const githubConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-hostmatch1";
-            const firebaseConfig = "https://evolve-console-d6d9e.web.app/js/firebase-config.js?v=20261202-hostmatch1";
+            const githubConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-rtdbpreview1";
+            const firebaseConfig = "https://evolve-console-d6d9e.web.app/js/firebase-config.js?v=20261202-rtdbpreview1";
             const githubConsoleBase = "https://agent-red-surplus.github.io/Evolve-Console/";
             const firebaseConsoleBase = "https://evolve-console-d6d9e.web.app/";
             const consoleBase = isGitHubPages ? githubConsoleBase : firebaseConsoleBase;
@@ -499,7 +499,7 @@
             const loadGame = () => {
                 const gameScript = document.createElement("script");
                 gameScript.type = "module";
-                gameScript.src = "evolve/main.js?v=20261202-livebridge4";
+                gameScript.src = "evolve/main.js?v=20261202-livebridge5";
                 document.head.appendChild(gameScript);
             };
             const loadConfig = (index) => {
