@@ -487,16 +487,21 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script>
         (() => {
-            const isIPad = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-            const githubConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-cloudsync2";
-            const firebaseConfig = "https://evolve-console-d6d9e.web.app/js/firebase-config.js?v=20261202-cloudsync2";
-            const consoleBase = isIPad ? "https://evolve-console-d6d9e.web.app/" : "https://agent-red-surplus.github.io/Evolve-Console/";
+            // Choose the matching Console/game deployment from the actual hosting origin,
+            // not from the device type. This keeps GitHub Pages paired with GitHub Pages
+            // and Firebase web.app paired with Firebase web.app on every device.
+            const isGitHubPages = location.hostname === "agent-red-surplus.github.io";
+            const githubConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-hostmatch1";
+            const firebaseConfig = "https://evolve-console-d6d9e.web.app/js/firebase-config.js?v=20261202-hostmatch1";
+            const githubConsoleBase = "https://agent-red-surplus.github.io/Evolve-Console/";
+            const firebaseConsoleBase = "https://evolve-console-d6d9e.web.app/";
+            const consoleBase = isGitHubPages ? githubConsoleBase : firebaseConsoleBase;
             const consoleOrigin = new URL(consoleBase).origin;
             window.__EVOLVE_CONSOLE_ENDPOINT = {
                 url: new URL("?live=1", consoleBase).href,
                 origin: consoleOrigin
             };
-            const configUrls = isIPad ? [firebaseConfig, githubConfig] : [githubConfig, firebaseConfig];
+            const configUrls = isGitHubPages ? [githubConfig, firebaseConfig] : [firebaseConfig, githubConfig];
             const loadGame = () => {
                 const gameScript = document.createElement("script");
                 gameScript.type = "module";
