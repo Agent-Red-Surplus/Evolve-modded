@@ -13107,9 +13107,37 @@ if (global.race['start_cataclysm']){
     // Stream directly to the paired Console twice per second. This path is
     // same-browser messaging and does not consume Firestore reads/writes.
     window.setInterval(sendLiveState, 500);
-    // Keep exactly one current Firestore document per key. A 2-second cadence
-    // makes cloud-only / cross-device monitoring usable without a 30s stale gap.
-    // Writes replace the same document; no snapshot history collection grows.
-    window.setInterval(sendCloudSnapshot, 2000);
-    window.setTimeout(sendCloudSnapshot, 1000);
+    // Cross-device snapshots use the same single Firestore document per key.
+    // One-second writes reduce remote staleness; same-browser telemetry remains
+    // faster and does not incur Firestore reads/writes.
+    window.setInterval(sendCloudSnapshot, 1000);
+    window.setTimeout(sendCloudSnapshot, 500);
+
+    // Bridge the optional Evolve Analytics userscript's local run history into
+    // the Console. Send only when its stored data changes to avoid repeating
+    // large history payloads on every live-state tick.
+    let lastAddonPayload = "";
+    const sendAddonAnalytics = () => {
+        const target = window.__evolveConsoleWindow;
+        if (!connected || !target || target.closed) return;
+        try {
+            const payload = {
+                config: localStorage.getItem("sneed.analytics.config"),
+                history: localStorage.getItem("sneed.analytics.history"),
+                latest: localStorage.getItem("sneed.analytics.latest")
+            };
+            const signature = JSON.stringify(payload);
+            if (signature === lastAddonPayload) return;
+            lastAddonPayload = signature;
+            target.postMessage({
+                type: "EVOLVE_ANALYTICS_MOD_DATA",
+                payload,
+                sentAt: Date.now()
+            }, consoleOrigin);
+        } catch (err) {
+            console.warn("Evolve Analytics mod data could not be read.", err);
+        }
+    };
+    window.setInterval(sendAddonAnalytics, 2000);
+    window.setTimeout(sendAddonAnalytics, 500);
 })();
