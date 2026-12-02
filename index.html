@@ -53,6 +53,87 @@
             background: rgba(255, 255, 255, 0.3);
             border-radius: 3px;
         }
+        
+        /* Keep the game top bar tall enough for the automation controls. */
+        #topBar.topBar {
+            box-sizing: border-box;
+            display: flex !important;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.2rem 0.65rem;
+            height: auto !important;
+            min-height: 1.8rem;
+            max-height: none !important;
+            padding: 0.2rem 0.65rem;
+            line-height: 1.35;
+            overflow: visible;
+        }
+
+        #topBar .planetWrap,
+        #topBar .calendar,
+        #topBar > .version,
+        #topBar #mod-top-bar-wrapper,
+        #topBar #customSpeed {
+            min-width: 0;
+            max-width: 100%;
+            flex: 0 1 auto;
+            white-space: normal;
+        }
+
+        #topBar .planetWrap {
+            margin-left: 0;
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.15rem 0.35rem;
+        }
+
+        #topBar .calendar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1 1 18rem;
+            flex-wrap: wrap;
+            gap: 0.1rem 0.35rem;
+            margin: 0;
+        }
+
+        #topBar #mod-top-bar-wrapper {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.25rem 0.45rem;
+            margin-right: 0.25rem !important;
+        }
+
+        #topBar #mod-top-bar-wrapper > span {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.25rem 0.45rem;
+        }
+
+        #topBar .version {
+            margin-right: 0.25rem;
+        }
+
+        @media (max-width: 760px) {
+            #topBar.topBar {
+                gap: 0.25rem 0.5rem;
+                padding: 0.3rem 0.5rem;
+                font-size: 0.9rem;
+            }
+
+            #topBar .calendar {
+                flex-basis: 100%;
+                justify-content: flex-start;
+            }
+
+            #topBar #mod-top-bar-wrapper {
+                flex-basis: 100%;
+                margin-left: 0;
+            }
+        }
     </style>
 
     <!-- Live Mod Loader (Vue-Safe Hide/Pause + Single-Click Toggle + Bulletproof Kill-Switch) -->
