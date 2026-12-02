@@ -13048,13 +13048,17 @@ if (global.race['start_cataclysm']){
     };
     let connected = false;
     let cloudSyncBusy = false;
+    let lastLiveStateSerialized = "";
     const sendLiveState = () => {
         const target = window.__evolveConsoleWindow;
         if (!connected || !target || target.closed) return;
         try {
+            const serialized = JSON.stringify(global);
+            if (serialized === lastLiveStateSerialized) return;
+            lastLiveStateSerialized = serialized;
             target.postMessage({
                 type: "EVOLVE_LIVE_STATE",
-                state: JSON.parse(JSON.stringify(global)),
+                state: JSON.parse(serialized),
                 sentAt: Date.now()
             }, consoleOrigin);
         } catch (err) {
@@ -13106,7 +13110,7 @@ if (global.race['start_cataclysm']){
     });
     // Stream directly to the paired Console twice per second. This path is
     // same-browser messaging and does not consume Firestore reads/writes.
-    window.setInterval(sendLiveState, 500);
+    window.setInterval(sendLiveState, 250);
     // Cross-device snapshots use the same single Firestore document per key.
     // One-second writes reduce remote staleness; same-browser telemetry remains
     // faster and does not incur Firestore reads/writes.
