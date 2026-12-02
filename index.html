@@ -423,8 +423,9 @@
                 const analyticsEndpoint = window.__EVOLVE_CONSOLE_ENDPOINT || {};
                 // Use a fixed direct link to the Console's GitHub Pages deployment.
                 analyticsBtn.href = "https://agent-red-surplus.github.io/Evolve-Console/?live=1";
-                analyticsBtn.target = "_blank";
-                analyticsBtn.rel = "noopener noreferrer";
+                // Keep the named tab's opener so the Console can handshake
+                // with this game and receive sub-second live telemetry.
+                analyticsBtn.target = "evolveLiveAnalytics";
                 analyticsBtn.style.color = "inherit";
 
                 const cloudKeyBtn = document.createElement("span");
