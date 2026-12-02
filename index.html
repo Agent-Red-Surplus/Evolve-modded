@@ -421,7 +421,8 @@
                 analyticsBtn.style.textDecoration = "underline";
                 analyticsBtn.title = "Open the live Evolve analytics console";
                 analyticsBtn.addEventListener("click", () => {
-                    const consoleBase = "https://evolve-console-d6d9e.web.app/";
+                    const isIPad = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+                    const consoleBase = isIPad ? "https://evolve-console-d6d9e.web.app/" : "https://agent-red-surplus.github.io/Evolve-Console/";
                     const consoleUrl = new URL("?live=1", consoleBase).href;
                     const consoleOrigin = new URL(consoleBase).origin;
                     if (!window.__evolveConsoleWindow || window.__evolveConsoleWindow.closed) {
