@@ -68,8 +68,7 @@
             box-sizing: border-box;
         }
 
-        #topBar #mod-top-bar-wrapper,
-        #topBar #customSpeed {
+        #topBar #mod-top-bar-wrapper {
             display: inline-flex;
             align-items: center;
             flex: 0 0 auto;
@@ -355,11 +354,11 @@
                         applySpeedWorker();
                     });
 
+                    // Keep the speed indicator in its original position beside the version label.
+                    versionLog.parentNode.insertBefore(speedSpan, versionLog);
                     speedReady = true;
                     updateSpeedUI();
                     if (speedEnabled) applySpeedWorker();
-                    // The mod menu is created earlier; attach the indicator only after it exists.
-                    if (menuItems && !speedSpan.parentNode) menuItems.appendChild(speedSpan);
                 }, 500);
 
                 const wrapper = document.createElement("span");
@@ -389,10 +388,6 @@
                     speedBtn.textContent = `Speed:${speedEnabled ? "ON" : "OFF"}`;
                     speedBtn.style.opacity = speedEnabled ? "1" : "0.55";
                 };
-                speedSpan.style.fontSize = "0.72rem";
-                speedSpan.style.margin = "0";
-                speedSpan.style.padding = "0";
-                speedSpan.style.opacity = "0.8";
                 refreshSpeedLabel();
                 speedBtn.addEventListener("click", () => {
                     setSpeedLive(!speedEnabled);
