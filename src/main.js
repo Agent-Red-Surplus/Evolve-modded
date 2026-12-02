@@ -45,6 +45,11 @@ import { enableDebug, updateDebugData } from './debug.js';
 
 var multitab = false;
 window.addEventListener('storage', (e) => {
+    // Firebase auth/session updates from the separate console page share
+    // GitHub Pages' origin, but are not another running Evolve game tab.
+    if (e.key && (e.key.startsWith('firebase:') || e.key === 'evolve_console_cloud_key')) {
+        return;
+    }
     if (multitab === false){
         messageQueue(loc(`multitab_warning`), 'danger', true);
     }
