@@ -13026,7 +13026,7 @@ if (global.race['start_cataclysm']){
         try {
             const client = window.supabase.createClient(config.url, config.publishableKey);
             supabaseLiveKey = key;
-            supabaseLiveChannel = client.channel("evolve-live:" + key, { config: { broadcast: { self: false, ack: true } } });
+            supabaseLiveChannel = client.channel("evolve-live:" + key, { config: { broadcast: { self: false, ack: false } } });
             supabaseLiveChannel.subscribe((status) => {
                 supabaseLiveReady = status === "SUBSCRIBED";
                 if (supabaseLiveReady) sendRealtimeLiveUpdate();
