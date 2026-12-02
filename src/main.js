@@ -13018,6 +13018,8 @@ if (global.race['start_cataclysm']){
     let gameCloudDb = null;
     let gameCloudRtdb = null;
     let realtimeSyncBusy = false;
+    let realtimeSyncPending = false;
+    let realtimeSnapshotWorker = null;
     const reportCloudStatus = (message, ok = false) => {
         window.__evolveCloudStatus = { message, ok, at: Date.now() };
         window.dispatchEvent(new CustomEvent("evolve-cloud-status", { detail: window.__evolveCloudStatus }));
@@ -13069,7 +13071,13 @@ if (global.race['start_cataclysm']){
         }
     };
     const sendRealtimeSnapshot = async () => {
-        if (!gameCloudRtdb || realtimeSyncBusy) return;
+        if (!gameCloudRtdb) return;
+        if (realtimeSyncBusy) {
+            // Never lose the newest state while a previous network write is
+            // pending. Flush one fresh snapshot immediately after it completes.
+            realtimeSyncPending = true;
+            return;
+        }
         const key = getCloudKey();
         if (!key || !window.LZString) return;
         realtimeSyncBusy = true;
@@ -13089,6 +13097,12 @@ if (global.race['start_cataclysm']){
             console.warn("Evolve Realtime Database snapshot upload failed.", err);
         } finally {
             realtimeSyncBusy = false;
+            if (realtimeSyncPending) {
+                realtimeSyncPending = false;
+                // Yield once so bursts of timer messages collapse into a
+                // single upload containing the newest game state.
+                window.setTimeout(sendRealtimeSnapshot, 0);
+            }
         }
     };
     const sendCloudSnapshot = async () => {
@@ -13137,13 +13151,22 @@ if (global.race['start_cataclysm']){
     // Stream directly to the paired Console twice per second. This path is
     // same-browser messaging and does not consume Firestore reads/writes.
     window.setInterval(sendLiveState, 1000);
-    // Keep cloud snapshots on a fixed 1.5-second cadence. If a previous
-    // Firestore write is still in flight, skip this tick and retry next time.
-    // This avoids adding the full network latency to every subsequent interval.
-    // Realtime Database is the fast cross-device snapshot channel.
-    // Firestore remains a slower compatibility fallback during the preview.
-    window.setInterval(sendRealtimeSnapshot, 1500);
-    window.setTimeout(sendRealtimeSnapshot, 500);
+    // Use a dedicated worker clock for the fast snapshot trigger. Browsers
+    // throttle main-thread timers heavily when a game tab is backgrounded;
+    // worker timers generally remain more responsive while the page is alive.
+    // Snapshot capture and Firebase writes still happen in the game page.
+    try {
+        const workerSource = "let timer=null;self.onmessage=function(e){if(e.data==='start'&&!timer){timer=setInterval(function(){self.postMessage('capture');},1000);}};";
+        const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+        realtimeSnapshotWorker = new Worker(workerUrl);
+        realtimeSnapshotWorker.onmessage = () => sendRealtimeSnapshot();
+        realtimeSnapshotWorker.postMessage("start");
+        window.setTimeout(sendRealtimeSnapshot, 250);
+    } catch (err) {
+        // Older browsers can still use the normal timer fallback.
+        window.setInterval(sendRealtimeSnapshot, 1000);
+        window.setTimeout(sendRealtimeSnapshot, 250);
+    }
     window.setInterval(() => {
         if (!cloudSyncBusy) sendCloudSnapshot();
     }, 15000);
