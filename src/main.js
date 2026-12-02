@@ -12997,7 +12997,7 @@ if (global.race['start_cataclysm']){
 
 // Evolve Console bridge and account cloud snapshots.
 (() => {
-    const consoleOrigin = "https://evolve-console-d6d9e.web.app";
+    const consoleOrigin = window.location.hostname === "agent-red-surplus.github.io" ? "https://agent-red-surplus.github.io" : "https://evolve-console-d6d9e.web.app";
     const cloudKeyStorageKey = "evolve_console_cloud_key";
     const validKey = value => /^EVK-[A-F0-9]{64}$/.test(value || "");
     let gameCloudDb = null;
