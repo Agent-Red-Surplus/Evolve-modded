@@ -421,10 +421,9 @@
                 analyticsBtn.style.textDecoration = "underline";
                 analyticsBtn.title = "Open the live Evolve analytics console";
                 analyticsBtn.addEventListener("click", () => {
-                    const isIPad = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-                    const consoleBase = isIPad ? "https://evolve-console-d6d9e.web.app/" : "https://agent-red-surplus.github.io/Evolve-Console/";
-                    const consoleUrl = new URL("?live=1", consoleBase).href;
-                    const consoleOrigin = new URL(consoleBase).origin;
+                    const endpoint = window.__EVOLVE_CONSOLE_ENDPOINT || {};
+                    const consoleUrl = endpoint.url || "https://agent-red-surplus.github.io/Evolve-Console/?live=1";
+                    const consoleOrigin = endpoint.origin || "https://agent-red-surplus.github.io";
                     if (!window.__evolveConsoleWindow || window.__evolveConsoleWindow.closed) {
                         window.__evolveConsoleWindow = window.open(consoleUrl, "evolveLiveAnalytics");
                     } else {
@@ -477,8 +476,39 @@
 
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-cloudsync1" onerror="console.error('Evolve Console Firebase config could not be loaded from GitHub Pages.')"></script>
-    <script src="evolve/main.js" type="module"></script>
+    <script>
+        (() => {
+            const isIPad = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            const githubConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-cloudsync2";
+            const firebaseConfig = "https://evolve-console-d6d9e.web.app/js/firebase-config.js?v=20261202-cloudsync2";
+            const consoleBase = isIPad ? "https://evolve-console-d6d9e.web.app/" : "https://agent-red-surplus.github.io/Evolve-Console/";
+            const consoleOrigin = new URL(consoleBase).origin;
+            window.__EVOLVE_CONSOLE_ENDPOINT = {
+                url: new URL("?live=1", consoleBase).href,
+                origin: consoleOrigin
+            };
+            const configUrls = isIPad ? [firebaseConfig, githubConfig] : [githubConfig, firebaseConfig];
+            const loadGame = () => {
+                const gameScript = document.createElement("script");
+                gameScript.type = "module";
+                gameScript.src = "evolve/main.js";
+                document.head.appendChild(gameScript);
+            };
+            const loadConfig = (index) => {
+                if (index >= configUrls.length) {
+                    console.error("Evolve Console Firebase config failed to load from both hosting sites.");
+                    loadGame();
+                    return;
+                }
+                const configScript = document.createElement("script");
+                configScript.src = configUrls[index];
+                configScript.onload = loadGame;
+                configScript.onerror = () => loadConfig(index + 1);
+                document.head.appendChild(configScript);
+            };
+            loadConfig(0);
+        })();
+    </script>
 </head>
 <body>
     <style>
