@@ -421,10 +421,10 @@
                 analyticsBtn.style.textDecoration = "underline";
                 analyticsBtn.title = "Open the live Evolve analytics console";
                 const analyticsEndpoint = window.__EVOLVE_CONSOLE_ENDPOINT || {};
-                analyticsBtn.href = analyticsEndpoint.url || "https://agent-red-surplus.github.io/Evolve-Console/?live=1";
-                analyticsBtn.target = "evolveLiveAnalytics";
-                // Native anchor activation is more reliable than window.open on
-                // GitHub Pages/Safari and preserves the opener for live telemetry.
+                // Use a fixed direct link to the Console's GitHub Pages deployment.
+                analyticsBtn.href = "https://agent-red-surplus.github.io/Evolve-Console/?live=1";
+                analyticsBtn.target = "_blank";
+                analyticsBtn.rel = "noopener noreferrer";
                 analyticsBtn.style.color = "inherit";
 
                 const cloudKeyBtn = document.createElement("span");
