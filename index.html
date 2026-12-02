@@ -479,6 +479,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         (() => {
             // Choose the matching Console/game deployment from the actual hosting origin,
@@ -487,6 +488,8 @@
             const isGitHubPages = location.hostname === "github.io" || location.hostname.endsWith(".github.io");
             const githubConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-rtdbpreview1";
             const firebaseConfig = "https://evolve-console-d6d9e.web.app/js/firebase-config.js?v=20261202-rtdbpreview1";
+            const githubSupabaseConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/supabase-config.js?v=20261202-live1";
+            const firebaseSupabaseConfig = "https://evolve-console-d6d9e.web.app/js/supabase-config.js?v=20261202-live1";
             const githubConsoleBase = "https://agent-red-surplus.github.io/Evolve-Console/";
             const firebaseConsoleBase = "https://evolve-console-d6d9e.web.app/";
             const consoleBase = isGitHubPages ? githubConsoleBase : firebaseConsoleBase;
@@ -510,7 +513,19 @@
                 }
                 const configScript = document.createElement("script");
                 configScript.src = configUrls[index];
-                configScript.onload = loadGame;
+                configScript.onload = () => {
+                    const supabaseScript = document.createElement("script");
+                    const supabaseUrls = isGitHubPages ? [githubSupabaseConfig, firebaseSupabaseConfig] : [firebaseSupabaseConfig, githubSupabaseConfig];
+                    const loadSupabaseConfig = (supabaseIndex) => {
+                        if (supabaseIndex >= supabaseUrls.length) { loadGame(); return; }
+                        const script = document.createElement("script");
+                        script.src = supabaseUrls[supabaseIndex];
+                        script.onload = loadGame;
+                        script.onerror = () => loadSupabaseConfig(supabaseIndex + 1);
+                        document.head.appendChild(script);
+                    };
+                    loadSupabaseConfig(0);
+                };
                 configScript.onerror = () => loadConfig(index + 1);
                 document.head.appendChild(configScript);
             };
