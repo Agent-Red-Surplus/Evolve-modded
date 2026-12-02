@@ -13004,7 +13004,15 @@ if (global.race['start_cataclysm']){
 // Evolve Console bridge and account cloud snapshots.
 (() => {
     const consoleEndpoint = window.__EVOLVE_CONSOLE_ENDPOINT || {};
-    const consoleOrigin = consoleEndpoint.origin || "https://agent-red-surplus.github.io";
+    const allowedConsoleOrigins = new Set([
+        "https://agent-red-surplus.github.io",
+        "https://evolve-console-d6d9e.web.app"
+    ]);
+    // Learn the exact Console origin from its handshake instead of assuming
+    // the two deployments are always paired or that config loaded correctly.
+    let consoleOrigin = allowedConsoleOrigins.has(consoleEndpoint.origin)
+        ? consoleEndpoint.origin
+        : (location.hostname.endsWith(".github.io") ? "https://agent-red-surplus.github.io" : "https://evolve-console-d6d9e.web.app");
     const cloudKeyStorageKey = "evolve_console_cloud_key";
     const validKey = value => /^EVK-[A-F0-9]{64}$/.test(value || "");
     let gameCloudDb = null;
@@ -13087,16 +13095,18 @@ if (global.race['start_cataclysm']){
         }
     };
     window.addEventListener("message", (event) => {
-        if (event.origin !== consoleOrigin || !event.source || !event.data || event.data.type !== "EVOLVE_CONSOLE_READY") return;
-        // Capture the analytics tab that sent the handshake. This is required
-        // for the live bridge; the console opener alone is not a reliable target.
+        if (!allowedConsoleOrigins.has(event.origin) || !event.source || !event.data || event.data.type !== "EVOLVE_CONSOLE_READY") return;
+        // Trust only the two official Console origins, then reply to the
+        // origin that actually opened this game/console pair.
+        consoleOrigin = event.origin;
         window.__evolveConsoleWindow = event.source;
         connected = true;
         sendLiveState();
         reportCloudStatus("Analytics console connected; live stats are streaming.", true);
     });
-    // Sub-second live updates use postMessage and do not write to Firestore.
-    window.setInterval(sendLiveState, 1500);
+    // Send live state once per second; this is a local cross-window message,
+    // not a Firestore write. Cloud snapshots remain a separate fallback.
+    window.setInterval(sendLiveState, 1000);
     // Keep one current cloud snapshot document; replace its state every 30s.
     window.setInterval(sendCloudSnapshot, 30000);
     window.setTimeout(sendCloudSnapshot, 3000);
