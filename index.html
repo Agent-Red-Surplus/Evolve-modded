@@ -421,7 +421,7 @@
                 analyticsBtn.style.textDecoration = "underline";
                 analyticsBtn.title = "Open the live Evolve analytics console";
                 analyticsBtn.addEventListener("click", () => {
-                    const consoleBase = window.location.hostname === "agent-red-surplus.github.io" ? "https://agent-red-surplus.github.io/Evolve-Console/" : "https://evolve-console-d6d9e.web.app/";
+                    const consoleBase = "https://evolve-console-d6d9e.web.app/";
                     const consoleUrl = new URL("?live=1", consoleBase).href;
                     const consoleOrigin = new URL(consoleBase).origin;
                     if (!window.__evolveConsoleWindow || window.__evolveConsoleWindow.closed) {
