@@ -13110,48 +13110,16 @@ if (global.race['start_cataclysm']){
     });
     // Stream directly to the paired Console twice per second. This path is
     // same-browser messaging and does not consume Firestore reads/writes.
-    window.setInterval(sendLiveState, 250);
-    // Cross-device snapshots use one in-flight Firestore write at a time.
-    // Schedule the next snapshot only after the previous attempt settles. This
-    // prevents interval ticks from being discarded while a write is in flight,
-    // while retaining a short one-second refresh cadence and avoiding overlapping
-    // writes to the same Firestore document.
-    const scheduleCloudSnapshot = (delay = 1000) => {
-        window.setTimeout(async () => {
-            try {
-                await sendCloudSnapshot();
-            } finally {
-                scheduleCloudSnapshot(1000);
-            }
-        }, delay);
-    };
-    scheduleCloudSnapshot(500);
+    window.setInterval(sendLiveState, 1000);
+    // Keep cloud snapshots on a fixed 1.5-second cadence. If a previous
+    // Firestore write is still in flight, skip this tick and retry next time.
+    // This avoids adding the full network latency to every subsequent interval.
+    window.setInterval(() => {
+        if (!cloudSyncBusy) sendCloudSnapshot();
+    }, 1500);
+    window.setTimeout(() => {
+        if (!cloudSyncBusy) sendCloudSnapshot();
+    }, 500);
 
-    // Bridge the optional Evolve Analytics userscript's local run history into
-    // the Console. Send only when its stored data changes to avoid repeating
-    // large history payloads on every live-state tick.
-    let lastAddonPayload = "";
-    const sendAddonAnalytics = () => {
-        const target = window.__evolveConsoleWindow;
-        if (!connected || !target || target.closed) return;
-        try {
-            const payload = {
-                config: localStorage.getItem("sneed.analytics.config"),
-                history: localStorage.getItem("sneed.analytics.history"),
-                latest: localStorage.getItem("sneed.analytics.latest")
-            };
-            const signature = JSON.stringify(payload);
-            if (signature === lastAddonPayload) return;
-            lastAddonPayload = signature;
-            target.postMessage({
-                type: "EVOLVE_ANALYTICS_MOD_DATA",
-                payload,
-                sentAt: Date.now()
-            }, consoleOrigin);
-        } catch (err) {
-            console.warn("Evolve Analytics mod data could not be read.", err);
-        }
-    };
-    window.setInterval(sendAddonAnalytics, 2000);
-    window.setTimeout(sendAddonAnalytics, 500);
+
 })();
