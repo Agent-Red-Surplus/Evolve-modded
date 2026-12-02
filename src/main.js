@@ -13017,6 +13017,27 @@ if (global.race['start_cataclysm']){
     const validKey = value => /^EVK-[A-F0-9]{64}$/.test(value || "");
     let gameCloudDb = null;
     let gameCloudRtdb = null;
+    let supabaseLiveChannel = null;
+    let supabaseLiveReady = false;
+    let supabaseLiveKey = "";
+    const ensureSupabaseLiveChannel = (key) => {
+        const config = window.EVOLVE_SUPABASE_CONFIG;
+        if (supabaseLiveChannel || !window.supabase || !config || !config.url || !config.publishableKey || !key) return;
+        try {
+            const client = window.supabase.createClient(config.url, config.publishableKey);
+            supabaseLiveKey = key;
+            supabaseLiveChannel = client.channel("evolve-live:" + key, { config: { broadcast: { self: false, ack: true } } });
+            supabaseLiveChannel.subscribe((status) => {
+                supabaseLiveReady = status === "SUBSCRIBED";
+                if (supabaseLiveReady) sendRealtimeLiveUpdate();
+                if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+                    console.warn("Evolve Supabase live channel status:", status);
+                }
+            });
+        } catch (err) {
+            console.warn("Evolve Supabase live channel could not initialize.", err);
+        }
+    };
     let realtimeSyncBusy = false;
     let realtimeSyncPending = false;
     let realtimeLiveSyncBusy = false;
@@ -13129,13 +13150,22 @@ if (global.race['start_cataclysm']){
         }
         const key = getCloudKey();
         if (!key) return;
+        ensureSupabaseLiveChannel(key);
         realtimeLiveSyncBusy = true;
         try {
-            await gameCloudRtdb.ref("gameLive/" + key).set({
-                gameKey: key,
-                sentAt: Date.now(),
-                payload: buildLiveProjection()
-            });
+            const sentAt = Date.now();
+            const payload = buildLiveProjection();
+            // Deliver over the low-latency WebSocket first. Keep the Firebase
+            // write as a separate fallback, and never let a Supabase error skip it.
+            if (supabaseLiveChannel && supabaseLiveReady && supabaseLiveKey === key) {
+                try {
+                    const result = await supabaseLiveChannel.send({ type: "broadcast", event: "snapshot", payload: { gameKey: key, sentAt, payload } });
+                    if (result !== "ok") console.warn("Evolve Supabase live broadcast returned:", result);
+                } catch (supabaseError) {
+                    console.warn("Evolve Supabase live broadcast failed; Firebase fallback remains active.", supabaseError);
+                }
+            }
+            await gameCloudRtdb.ref("gameLive/" + key).set({ gameKey: key, sentAt, payload });
         } catch (err) {
             reportCloudStatus("Live feed upload failed: " + (err.code || err.message || err));
             console.warn("Evolve live feed upload failed.", err);
