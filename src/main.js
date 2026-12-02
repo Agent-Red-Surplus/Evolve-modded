@@ -13104,10 +13104,12 @@ if (global.race['start_cataclysm']){
         sendLiveState();
         reportCloudStatus("Analytics console connected; live stats are streaming.", true);
     });
-    // Send live state once per second; this is a local cross-window message,
-    // not a Firestore write. Cloud snapshots remain a separate fallback.
-    window.setInterval(sendLiveState, 1000);
-    // Keep one current cloud snapshot document; replace its state every 30s.
-    window.setInterval(sendCloudSnapshot, 30000);
-    window.setTimeout(sendCloudSnapshot, 3000);
+    // Stream directly to the paired Console twice per second. This path is
+    // same-browser messaging and does not consume Firestore reads/writes.
+    window.setInterval(sendLiveState, 500);
+    // Keep exactly one current Firestore document per key. A 2-second cadence
+    // makes cloud-only / cross-device monitoring usable without a 30s stale gap.
+    // Writes replace the same document; no snapshot history collection grows.
+    window.setInterval(sendCloudSnapshot, 2000);
+    window.setTimeout(sendCloudSnapshot, 1000);
 })();
