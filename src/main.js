@@ -13111,11 +13111,21 @@ if (global.race['start_cataclysm']){
     // Stream directly to the paired Console twice per second. This path is
     // same-browser messaging and does not consume Firestore reads/writes.
     window.setInterval(sendLiveState, 250);
-    // Cross-device snapshots use the same single Firestore document per key.
-    // One-second writes reduce remote staleness; same-browser telemetry remains
-    // faster and does not incur Firestore reads/writes.
-    window.setInterval(sendCloudSnapshot, 1000);
-    window.setTimeout(sendCloudSnapshot, 500);
+    // Cross-device snapshots use one in-flight Firestore write at a time.
+    // Schedule the next snapshot only after the previous attempt settles. This
+    // prevents interval ticks from being discarded while a write is in flight,
+    // while retaining a short one-second refresh cadence and avoiding overlapping
+    // writes to the same Firestore document.
+    const scheduleCloudSnapshot = (delay = 1000) => {
+        window.setTimeout(async () => {
+            try {
+                await sendCloudSnapshot();
+            } finally {
+                scheduleCloudSnapshot(1000);
+            }
+        }, delay);
+    };
+    scheduleCloudSnapshot(500);
 
     // Bridge the optional Evolve Analytics userscript's local run history into
     // the Console. Send only when its stored data changes to avoid repeating
