@@ -13155,11 +13155,17 @@ if (global.race['start_cataclysm']){
         try {
             const sentAt = Date.now();
             const payload = buildLiveProjection();
-            await gameCloudRtdb.ref("gameLive/" + key).set({ gameKey: key, sentAt, payload });
+            // Deliver over the low-latency WebSocket first. Keep the Firebase
+            // write as a separate fallback, and never let a Supabase error skip it.
             if (supabaseLiveChannel && supabaseLiveReady && supabaseLiveKey === key) {
-                const result = await supabaseLiveChannel.send({ type: "broadcast", event: "snapshot", payload: { gameKey: key, sentAt, payload } });
-                if (result !== "ok") console.warn("Evolve Supabase live broadcast returned:", result);
+                try {
+                    const result = await supabaseLiveChannel.send({ type: "broadcast", event: "snapshot", payload: { gameKey: key, sentAt, payload } });
+                    if (result !== "ok") console.warn("Evolve Supabase live broadcast returned:", result);
+                } catch (supabaseError) {
+                    console.warn("Evolve Supabase live broadcast failed; Firebase fallback remains active.", supabaseError);
+                }
             }
+            await gameCloudRtdb.ref("gameLive/" + key).set({ gameKey: key, sentAt, payload });
         } catch (err) {
             reportCloudStatus("Live feed upload failed: " + (err.code || err.message || err));
             console.warn("Evolve live feed upload failed.", err);
