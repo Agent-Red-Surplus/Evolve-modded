@@ -13019,6 +13019,8 @@ if (global.race['start_cataclysm']){
     let gameCloudRtdb = null;
     let realtimeSyncBusy = false;
     let realtimeSyncPending = false;
+    let realtimeLiveSyncBusy = false;
+    let realtimeLiveSyncPending = false;
     let realtimeSnapshotWorker = null;
     const reportCloudStatus = (message, ok = false) => {
         window.__evolveCloudStatus = { message, ok, at: Date.now() };
@@ -13070,14 +13072,76 @@ if (global.race['start_cataclysm']){
             console.warn("Evolve Console: unable to serialize live game state.", err);
         }
     };
-    const sendRealtimeSnapshot = async () => {
+    // The live Console needs only the fields used by its dashboard. Sending
+    // this compact projection avoids retransmitting the entire save every tick.
+    const projectLiveSector = (sector, includeBiome = false) => {
+        if (!sector || typeof sector !== "object") return {};
+        const projected = {};
+        for (const [name, value] of Object.entries(sector)) {
+            if (!value || typeof value !== "object") continue;
+            const data = value.d && typeof value.d === "object" ? value.d : value;
+            if (Object.prototype.hasOwnProperty.call(data, "count")) projected[name] = value;
+        }
+        if (includeBiome && sector.biome !== undefined) projected.biome = sector.biome;
+        return projected;
+    };
+    const buildLiveProjection = () => {
+        const source = global;
+        const projected = {
+            resource: source.resource || {},
+            prestige: source.prestige || {},
+            tech: source.tech || {},
+            stats: source.stats || {},
+            city: projectLiveSector(source.city, true),
+            space: projectLiveSector(source.space),
+            interstellar: projectLiveSector(source.interstellar),
+            galaxy: projectLiveSector(source.galaxy),
+            portal: projectLiveSector(source.portal),
+            eden: projectLiveSector(source.eden),
+            tauceti: projectLiveSector(source.tauceti),
+            civic: projectLiveSector(source.civic)
+        };
+        if (source.version !== undefined) projected.version = source.version;
+        if (source.race && typeof source.race === "object") {
+            projected.race = { species: source.race.species, name: source.race.name };
+        } else if (source.race !== undefined) projected.race = source.race;
+        if (source.portal && typeof source.portal === "object") {
+            if (source.portal.fortress !== undefined) projected.portal.fortress = source.portal.fortress;
+            if (source.portal.minions !== undefined) projected.portal.minions = source.portal.minions;
+            if (source.portal.observe !== undefined) projected.portal.observe = source.portal.observe;
+        }
+        return projected;
+    };
+    const sendRealtimeLiveUpdate = async () => {
         if (!gameCloudRtdb) return;
-        if (realtimeSyncBusy) {
-            // Never lose the newest state while a previous network write is
-            // pending. Flush one fresh snapshot immediately after it completes.
-            realtimeSyncPending = true;
+        if (realtimeLiveSyncBusy) {
+            realtimeLiveSyncPending = true;
             return;
         }
+        const key = getCloudKey();
+        if (!key) return;
+        realtimeLiveSyncBusy = true;
+        try {
+            await gameCloudRtdb.ref("gameLive/" + key).set({
+                gameKey: key,
+                sentAt: Date.now(),
+                payload: buildLiveProjection()
+            });
+        } catch (err) {
+            reportCloudStatus("Live feed upload failed: " + (err.code || err.message || err));
+            console.warn("Evolve live feed upload failed.", err);
+        } finally {
+            realtimeLiveSyncBusy = false;
+            if (realtimeLiveSyncPending) {
+                realtimeLiveSyncPending = false;
+                window.setTimeout(sendRealtimeLiveUpdate, 0);
+            }
+        }
+    };
+    // Full snapshots remain durable recovery points, but are not sent for
+    // every dashboard refresh.
+    const sendRealtimeSnapshot = async () => {
+        if (!gameCloudRtdb || realtimeSyncBusy) return;
         const key = getCloudKey();
         if (!key || !window.LZString) return;
         realtimeSyncBusy = true;
@@ -13091,18 +13155,12 @@ if (global.race['start_cataclysm']){
                 state: compressed,
                 sentAt: Date.now()
             });
-            reportCloudStatus("Realtime cloud snapshot updated.", true);
+            reportCloudStatus("Full cloud backup updated.", true);
         } catch (err) {
-            reportCloudStatus("Realtime snapshot upload failed: " + (err.code || err.message || err));
-            console.warn("Evolve Realtime Database snapshot upload failed.", err);
+            reportCloudStatus("Full snapshot upload failed: " + (err.code || err.message || err));
+            console.warn("Evolve full snapshot upload failed.", err);
         } finally {
             realtimeSyncBusy = false;
-            if (realtimeSyncPending) {
-                realtimeSyncPending = false;
-                // Yield once so bursts of timer messages collapse into a
-                // single upload containing the newest game state.
-                window.setTimeout(sendRealtimeSnapshot, 0);
-            }
         }
     };
     const sendCloudSnapshot = async () => {
@@ -13151,22 +13209,22 @@ if (global.race['start_cataclysm']){
     // Stream directly to the paired Console twice per second. This path is
     // same-browser messaging and does not consume Firestore reads/writes.
     window.setInterval(sendLiveState, 1000);
-    // Use a dedicated worker clock for the fast snapshot trigger. Browsers
-    // throttle main-thread timers heavily when a game tab is backgrounded;
-    // worker timers generally remain more responsive while the page is alive.
-    // Snapshot capture and Firebase writes still happen in the game page.
+    // The worker clock triggers only the small live projection. Full saves
+    // remain on a slower backup cadence to keep the live channel lightweight.
     try {
-        const workerSource = "let timer=null;self.onmessage=function(e){if(e.data==='start'&&!timer){timer=setInterval(function(){self.postMessage('capture');},1000);}};";
+        const workerSource = "let timer=null;self.onmessage=function(e){if(e.data==='start'&&!timer){timer=setInterval(function(){self.postMessage('live');},500);}};";
         const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
         realtimeSnapshotWorker = new Worker(workerUrl);
-        realtimeSnapshotWorker.onmessage = () => sendRealtimeSnapshot();
+        realtimeSnapshotWorker.onmessage = () => sendRealtimeLiveUpdate();
         realtimeSnapshotWorker.postMessage("start");
-        window.setTimeout(sendRealtimeSnapshot, 250);
+        window.setTimeout(sendRealtimeLiveUpdate, 250);
+        window.setTimeout(sendRealtimeSnapshot, 1500);
     } catch (err) {
-        // Older browsers can still use the normal timer fallback.
-        window.setInterval(sendRealtimeSnapshot, 1000);
-        window.setTimeout(sendRealtimeSnapshot, 250);
+        window.setInterval(sendRealtimeLiveUpdate, 500);
+        window.setTimeout(sendRealtimeLiveUpdate, 250);
+        window.setTimeout(sendRealtimeSnapshot, 1500);
     }
+    window.setInterval(sendRealtimeSnapshot, 15000);
     window.setInterval(() => {
         if (!cloudSyncBusy) sendCloudSnapshot();
     }, 15000);
