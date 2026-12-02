@@ -420,9 +420,13 @@
                 analyticsBtn.style.cursor = "pointer";
                 analyticsBtn.style.textDecoration = "underline";
                 analyticsBtn.title = "Open the live Evolve analytics console";
-                const analyticsEndpoint = window.__EVOLVE_CONSOLE_ENDPOINT || {};
-                // Use a fixed direct link to the Console's GitHub Pages deployment.
-                analyticsBtn.href = "https://agent-red-surplus.github.io/Evolve-Console/?live=1";
+                // Pair the Console with the same hosting family as the game.
+                // GitHub Pages game -> GitHub Pages Console; Firebase game -> Firebase Console.
+                const isGitHubPagesGame = location.hostname === "agent-red-surplus.github.io";
+                const analyticsBase = isGitHubPagesGame
+                    ? "https://agent-red-surplus.github.io/Evolve-Console/"
+                    : "https://evolve-console-d6d9e.web.app/";
+                analyticsBtn.href = new URL("?live=1", analyticsBase).href;
                 // Keep the named tab's opener so the Console can handshake
                 // with this game and receive sub-second live telemetry.
                 analyticsBtn.target = "evolveLiveAnalytics";
