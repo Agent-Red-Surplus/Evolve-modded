@@ -420,6 +420,16 @@
                 analyticsBtn.style.cursor = "pointer";
                 analyticsBtn.style.textDecoration = "underline";
                 analyticsBtn.title = "Open the live Evolve analytics console";
+
+                const analyticsModBtn = document.createElement("a");
+                analyticsModBtn.textContent = "[Install Analytics Mod]";
+                analyticsModBtn.href = "https://raw.githubusercontent.com/Agent-Red-Surplus/Evolve-modded/master/mods/evolve_analytics.user.js";
+                analyticsModBtn.target = "_blank";
+                analyticsModBtn.rel = "noopener";
+                analyticsModBtn.style.cursor = "pointer";
+                analyticsModBtn.style.textDecoration = "underline";
+                analyticsModBtn.style.color = "inherit";
+                analyticsModBtn.title = "Install the Evolve Analytics userscript (requires Tampermonkey)";
                 // Pair the Console with the same hosting family as the game.
                 // GitHub Pages game -> GitHub Pages Console; Firebase game -> Firebase Console.
                 const isGitHubPagesGame = location.hostname === "github.io" || location.hostname.endsWith(".github.io");
@@ -464,6 +474,7 @@
                 });
 
                 menuItems.appendChild(analyticsBtn);
+                menuItems.appendChild(analyticsModBtn);
                 menuItems.appendChild(cloudKeyBtn);
                 menuItems.appendChild(autoBtn);
                 menuItems.appendChild(speedBtn);
@@ -496,7 +507,7 @@
             const loadGame = () => {
                 const gameScript = document.createElement("script");
                 gameScript.type = "module";
-                gameScript.src = "evolve/main.js?v=20261202-livebridge2";
+                gameScript.src = "evolve/main.js?v=20261202-livebridge3";
                 document.head.appendChild(gameScript);
             };
             const loadConfig = (index) => {
