@@ -13043,10 +13043,11 @@ if (global.race['start_cataclysm']){
             // The user's network may block WebSockets. Force Firebase RTDB to
             // use HTTPS long-polling before the first Database instance starts,
             // avoiding a slow WebSocket handshake/fallback on restricted networks.
-            if (typeof firebase.database === "function" &&
-                firebase.database.INTERNAL &&
-                typeof firebase.database.INTERNAL.forceLongPolling === "function") {
-                firebase.database.INTERNAL.forceLongPolling();
+            if (typeof firebase.database === "function") {
+                if (firebase.database.INTERNAL &&
+                    typeof firebase.database.INTERNAL.forceLongPolling === "function") {
+                    firebase.database.INTERNAL.forceLongPolling();
+                }
                 gameCloudRtdb = app.database();
             }
             reportCloudStatus("Firebase initialized; waiting for a linked cloud key.", true);
