@@ -13040,7 +13040,15 @@ if (global.race['start_cataclysm']){
             let app = firebase.apps.find(item => item.name === "EvolveGameCloud");
             if (!app) app = firebase.initializeApp(config, "EvolveGameCloud");
             gameCloudDb = app.firestore();
-            if (typeof firebase.database === "function") gameCloudRtdb = app.database();
+            // The user's network may block WebSockets. Force Firebase RTDB to
+            // use HTTPS long-polling before the first Database instance starts,
+            // avoiding a slow WebSocket handshake/fallback on restricted networks.
+            if (typeof firebase.database === "function" &&
+                firebase.database.INTERNAL &&
+                typeof firebase.database.INTERNAL.forceLongPolling === "function") {
+                firebase.database.INTERNAL.forceLongPolling();
+                gameCloudRtdb = app.database();
+            }
             reportCloudStatus("Firebase initialized; waiting for a linked cloud key.", true);
         }
     } catch (err) {
