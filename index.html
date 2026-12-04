@@ -54,50 +54,26 @@
             border-radius: 3px;
         }
         
-        /* Keep the native 1.2rem game bar size; compact only the injected mod controls. */
-        #topBar.topBar {
-            height: 1.2rem !important;
-            min-height: 1.2rem !important;
-            max-height: 1.2rem !important;
-            line-height: 1.2rem !important;
-            display: inline-flex !important;
-            flex-wrap: nowrap !important;
-            align-items: center;
-            overflow: hidden !important;
-            white-space: nowrap;
-            box-sizing: border-box;
-        }
-
-        #topBar #mod-top-bar-wrapper {
+        /* Keep mod controls outside the native game top bar so its original layout is untouched. */
+        #mod-top-bar-wrapper {
+            position: fixed;
+            top: 1.35rem;
+            right: 0.5rem;
+            z-index: 11;
             display: inline-flex;
             align-items: center;
-            flex: 0 0 auto;
-            flex-wrap: nowrap;
+            gap: 6px;
             white-space: nowrap;
-            line-height: 1.2rem;
-            font-size: 0.78rem;
-            margin-right: 0.35rem !important;
-            gap: 0.25rem !important;
+            padding: 0.15rem 0.35rem;
+            border-radius: 0 0 0.25rem 0.25rem;
+            background: rgba(40, 47, 47, 0.92);
         }
 
-        #topBar #mod-top-bar-wrapper > span {
+        #mod-top-bar-wrapper > span,
+        #mod-top-bar-wrapper > span > span {
             display: inline-flex;
             align-items: center;
-            flex-wrap: nowrap;
-            white-space: nowrap;
-            gap: 0.25rem !important;
-        }
-
-        #topBar .calendar {
-            min-width: 0;
-            flex: 1 1 auto;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-
-        #topBar .planetWrap {
-            flex: 0 1 auto;
-            min-width: 0;
+            gap: 6px;
             white-space: nowrap;
         }
     </style>
@@ -354,10 +330,10 @@
                         applySpeedWorker();
                     });
 
-                    // Keep the speed indicator in its original position beside the version label.
-                    versionLog.parentNode.insertBefore(speedSpan, versionLog);
+                    // Show the multiplier in the separate mod controls, not in the native top bar.
                     speedReady = true;
                     updateSpeedUI();
+                    menuItems.appendChild(speedSpan);
                     if (speedEnabled) applySpeedWorker();
                 }, 500);
 
@@ -419,7 +395,7 @@
                 menuItems.appendChild(speedBtn);
                 wrapper.appendChild(menuItems);
                 wrapper.appendChild(toggleMenuBtn);
-                versionLog.parentNode.insertBefore(wrapper, versionLog);
+                document.body.appendChild(wrapper);
             }, 200);
         })();
     </script>
