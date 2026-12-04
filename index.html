@@ -333,6 +333,7 @@
                     // Show the multiplier in the separate mod controls, not in the native top bar.
                     speedReady = true;
                     updateSpeedUI();
+                    menuItems.appendChild(speedSpan);
                     if (speedEnabled) applySpeedWorker();
                 }, 500);
 
@@ -392,7 +393,6 @@
 
                 menuItems.appendChild(autoBtn);
                 menuItems.appendChild(speedBtn);
-                menuItems.appendChild(speedSpan);
                 wrapper.appendChild(menuItems);
                 wrapper.appendChild(toggleMenuBtn);
                 document.body.appendChild(wrapper);
