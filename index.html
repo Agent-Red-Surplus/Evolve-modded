@@ -415,58 +415,6 @@
                     }
                 });
 
-                const analyticsBtn = document.createElement("a");
-                analyticsBtn.textContent = "[Analytics]";
-                analyticsBtn.style.cursor = "pointer";
-                analyticsBtn.style.textDecoration = "underline";
-                analyticsBtn.title = "Open the live Evolve analytics console";
-
-
-                // Pair the Console with the same hosting family as the game.
-                // GitHub Pages game -> GitHub Pages Console; Firebase game -> Firebase Console.
-                const isGitHubPagesGame = location.hostname === "github.io" || location.hostname.endsWith(".github.io");
-                const analyticsBase = isGitHubPagesGame
-                    ? "https://agent-red-surplus.github.io/Evolve-Console/"
-                    : "https://evolve-console-d6d9e.web.app/";
-                analyticsBtn.href = new URL("?live=1", analyticsBase).href;
-                // Keep the named tab's opener so the Console can handshake
-                // with this game and receive sub-second live telemetry.
-                analyticsBtn.target = "evolveLiveAnalytics";
-                analyticsBtn.style.color = "inherit";
-
-                const cloudKeyBtn = document.createElement("span");
-                cloudKeyBtn.textContent = "[Attach Cloud Key]";
-                cloudKeyBtn.style.cursor = "pointer";
-                cloudKeyBtn.style.textDecoration = "underline";
-                cloudKeyBtn.title = "Attach your Evolve Console account cloud key to this game";
-                const cloudKeyStorageKey = "evolve_console_cloud_key";
-                const cloudKeyPattern = /^EVK-[A-F0-9]{64}$/;
-                try {
-                    if (cloudKeyPattern.test(localStorage.getItem(cloudKeyStorageKey) || "")) {
-                        cloudKeyBtn.textContent = "[Cloud: linked]";
-                        cloudKeyBtn.title = "This game browser has an account cloud key attached";
-                    }
-                } catch (err) {}
-                cloudKeyBtn.addEventListener("click", () => {
-                    const entered = window.prompt("Paste the one cloud key shown in your Evolve Console account:");
-                    if (entered === null) return;
-                    const key = entered.trim().toUpperCase();
-                    if (!cloudKeyPattern.test(key)) {
-                        window.alert("That key is not valid. It should start with EVK- and contain 64 hexadecimal characters.");
-                        return;
-                    }
-                    try {
-                        localStorage.setItem(cloudKeyStorageKey, key);
-                        cloudKeyBtn.textContent = "[Cloud: linked]";
-                        cloudKeyBtn.title = "Account cloud key attached. This game will upload snapshots while running.";
-                        window.alert("Cloud key attached to this game browser. It will send a snapshot to your account while the game runs.");
-                    } catch (err) {
-                        window.alert("Could not save the cloud key in this browser.");
-                    }
-                });
-
-                menuItems.appendChild(analyticsBtn);
-                menuItems.appendChild(cloudKeyBtn);
                 menuItems.appendChild(autoBtn);
                 menuItems.appendChild(speedBtn);
                 wrapper.appendChild(menuItems);
@@ -476,62 +424,7 @@
         })();
     </script>
 
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-        (() => {
-            // Choose the matching Console/game deployment from the actual hosting origin,
-            // not from the device type. This keeps GitHub Pages paired with GitHub Pages
-            // and Firebase web.app paired with Firebase web.app on every device.
-            const isGitHubPages = location.hostname === "github.io" || location.hostname.endsWith(".github.io");
-            const githubConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/firebase-config.js?v=20261202-rtdbpreview1";
-            const firebaseConfig = "https://evolve-console-d6d9e.web.app/js/firebase-config.js?v=20261202-rtdbpreview1";
-            const githubSupabaseConfig = "https://agent-red-surplus.github.io/Evolve-Console/js/supabase-config.js?v=20261202-live1";
-            const firebaseSupabaseConfig = "https://evolve-console-d6d9e.web.app/js/supabase-config.js?v=20261202-live1";
-            const githubConsoleBase = "https://agent-red-surplus.github.io/Evolve-Console/";
-            const firebaseConsoleBase = "https://evolve-console-d6d9e.web.app/";
-            const consoleBase = isGitHubPages ? githubConsoleBase : firebaseConsoleBase;
-            const consoleOrigin = new URL(consoleBase).origin;
-            window.__EVOLVE_CONSOLE_ENDPOINT = {
-                url: new URL("?live=1", consoleBase).href,
-                origin: consoleOrigin
-            };
-            const configUrls = isGitHubPages ? [githubConfig, firebaseConfig] : [firebaseConfig, githubConfig];
-            const loadGame = () => {
-                const gameScript = document.createElement("script");
-                gameScript.type = "module";
-                gameScript.src = "evolve/main.js?v=20261202-livebridge6";
-                document.head.appendChild(gameScript);
-            };
-            const loadConfig = (index) => {
-                if (index >= configUrls.length) {
-                    console.error("Evolve Console Firebase config failed to load from both hosting sites.");
-                    loadGame();
-                    return;
-                }
-                const configScript = document.createElement("script");
-                configScript.src = configUrls[index];
-                configScript.onload = () => {
-                    const supabaseScript = document.createElement("script");
-                    const supabaseUrls = isGitHubPages ? [githubSupabaseConfig, firebaseSupabaseConfig] : [firebaseSupabaseConfig, githubSupabaseConfig];
-                    const loadSupabaseConfig = (supabaseIndex) => {
-                        if (supabaseIndex >= supabaseUrls.length) { loadGame(); return; }
-                        const script = document.createElement("script");
-                        script.src = supabaseUrls[supabaseIndex];
-                        script.onload = loadGame;
-                        script.onerror = () => loadSupabaseConfig(supabaseIndex + 1);
-                        document.head.appendChild(script);
-                    };
-                    loadSupabaseConfig(0);
-                };
-                configScript.onerror = () => loadConfig(index + 1);
-                document.head.appendChild(configScript);
-            };
-            loadConfig(0);
-        })();
-    </script>
+    <script src="evolve/main.js" type="module"></script>
 </head>
 <body>
     <style>
